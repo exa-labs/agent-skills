@@ -19,7 +19,6 @@ Primary semantic retrieval surface for new Exa integrations via `POST /search`.
 - Search types
 - Nested contents options
 - Structured output
-- Category
 - Streaming and response shape
 - Critical pitfalls
 
@@ -66,7 +65,6 @@ Every parameter below changes behavior away from the server defaults. Add one on
 | Parameter | Type | Add only when |
 | --- | --- | --- |
 | `numResults` | integer | A maximum result count is an intentional product decision. The default is 10, the maximum is 100, and fewer results may be returned. Search does not support pagination. |
-| `category` | string | The user explicitly requests category-constrained retrieval. See Category. |
 | `includeDomains` | string[] | The user explicitly requests a hard allowlist and supplies or approves its contents. Supports paths and wildcards such as `openai.com/blog` or `*.substack.com`. |
 | `excludeDomains` | string[] | The user explicitly requests a hard blocklist and supplies or approves its contents. Do not convert source preferences or examples into filters; use query phrasing or `systemPrompt`. |
 | `startPublishedDate` / `endPublishedDate` | string (ISO 8601) | The task states a bounded window that must be enforced ("the last seven days", "in 2026"). Hard filters drop undated and misdated pages; "recent" or "latest" alone belongs in the query, not here. |
@@ -87,7 +85,7 @@ Use Exa's primary search types as latency/quality presets:
 | `deep-lite` | Lightweight synthesized output | More reasoning and synthesis than `auto` |
 | `deep` | Multi-step synthesis; wide or multi-search `outputSchema` | Higher latency; runs several searches, so more schema fields come back filled |
 
-With `type: "lite"`, supported parameters are `query` (a single string), `objective`, `userIdentifier`, `metadata`, `category`, `numResults`, `contents.highlights`, `contents.text`, `contents.snapshotAsOf`, `userLocation`, `includeDomains`, `excludeDomains`, `startPublishedDate`, `endPublishedDate`, `moderation`, and `compliance`. Other documented search parameters are rejected, including `outputSchema`, `systemPrompt`, `stream`, and freshness options such as `contents.maxAgeHours`. Lite serves cached content without fetching pages at query time.
+With `type: "lite"`, Search returns a 400 that names each parameter lite does not serve, including an array `query`, `outputSchema`, `systemPrompt`, `stream`, `contents.summary`, and freshness options such as `contents.maxAgeHours`. Lite serves cached content without fetching pages at query time.
 
 `auto` is the server default. Stay on it unless the use case clearly prioritizes real-time speed, deeper reasoning, or configuration control.
 Use `auto` or a deep variant for `outputSchema`, not `lite`. Choose `deep` when a wide schema takes more than one search to fill (see Structured Output).
@@ -115,7 +113,7 @@ On the search endpoint, all content-extraction controls live inside `contents`. 
 | `contents.text` | boolean or object | Downstream logic truly needs broad page context. Object form supports `maxCharacters`, `includeHtmlTags`, `verbosity`, `includeSections`, `excludeSections`. |
 | `contents.summary` | boolean or object | The user explicitly requests Exa-side per-result synthesis. Each result adds its own LLM call. A summarized final product is not sufficient justification; use highlights and synthesize downstream. |
 | `contents.maxAgeHours` | integer | The task states a content-freshness requirement. Caps cached page content age before live crawl. `0` forces live crawl, `-1` is cache only. |
-| `contents.snapshotAsOf` | string (ISO 8601 date-time) | The task needs page content as it was at a past datetime (Exa Snapshot). Exa discovers candidate URLs with current retrieval signals, then keeps only pages with a stored version at or before the cutoff and serves that version. Bounds the content, not the ranking. Not with `maxAgeHours`. See `references/snapshot.md`. |
+| `contents.snapshotAsOf` | string (ISO 8601 date-time) | The task needs page content as it was at a past datetime (Exa Snapshot). Search returns only pages with a stored version at or before the cutoff and serves the newest eligible version. Not with `maxAgeHours`. See `references/snapshot.md`. |
 | `contents.livecrawlTimeout` | integer | Live crawling is in use and slow pages must not block the request. Milliseconds. |
 | `contents.subpages` | integer | The task requires crawling linked subpages per result. |
 | `contents.subpageTarget` | string or string[] | `subpages` is in use and needs focusing. |
@@ -198,24 +196,6 @@ Keep schemas small and explicit. A handful of named fields, one nested object at
 
 If the ask needs more columns than that, drop the least important ones or send the job to `/agent`. Do not fatten or deepen the schema and hope. Compact schemas also synthesize better. Use a deeper search `type` when the retrieval itself needs more reasoning, not because the output is JSON.
 
-## Category
-
-Set `category` only when the results must belong to a specific data category; it limits retrieval to that category's index. Mapping task nouns to categories — news tasks to `news`, people tasks to `people`, paper tasks to `publication` — is a mistake: the default index already handles those queries, and the query text itself is the right place to express the topic.
-
-When a user does explicitly request it, documented values include `company`, `people`, `publication`, `news`, `personal site`, and `financial report`. Never invent categories such as `github`, `documentation`, `qa`, or `pdf`. For coding queries, use plain `/search`.
-
-### People and Company Routing
-
-List-building and enrichment workflows do not belong here. Finding stakeholders, sourcing candidates, mapping companies, or enriching entity rows are Agent API workflows: use `/agent` (see [agent.md](agent.md)). `category: "people"` and `category: "company"` are only for retrieving raw people or company documents as search results.
-
-When those categories are legitimately in use, they restrict which filters are valid:
-
-- `people` supports `includeDomains`, but not `excludeDomains`, text filters, or publication-date and crawl-date filters
-- `company` supports domain and text filters, but not publication-date or crawl-date filters
-- unsupported category/filter combinations return a 400 error
-
-For `people` search in particular, push the filtering logic into the natural-language query.
-
 ## Streaming and Response Shape
 
 Streaming is currently used only for synthesized output. When `stream: true` is paired with `outputSchema`, the search endpoint returns `text/event-stream` instead of a single JSON payload. Without `outputSchema`, it returns the normal JSON search response even when `stream` is `true`. Robust streaming consumers should branch on the chunk `type`. Current public chunk types are `text-delta`, `grounding`, `results`, `stream-reset`, `done`, and `error`.
@@ -234,12 +214,13 @@ Prefer reading citations and grounding from `output.grounding` when using struct
 
 1. Do not decorate the recommended request without reason. Send `query`, `type: "auto"`, and `contents.highlights: true`; add anything else only when the task explicitly requires it.
 2. Do not send a boilerplate `numResults`; the server default is 10, and a different count is a product decision.
-3. Do not set `category` or domain filters without an explicit user request. Source preferences belong in query phrasing or `systemPrompt`.
+3. Do not set domain filters without an explicit user request. Source preferences belong in query phrasing or `systemPrompt`.
 4. Do not place `text`, `highlights`, or `summary` at the top level on `/search`.
 5. Do not stack `text`, `highlights`, and `summary` on the same call. Pick one. `summary` fires a per-result LLM call and requires an explicit user request.
-6. Do not use `category: "people"` or `category: "company"` for list-building or enrichment; those workflows use `/agent` (see [agent.md](agent.md)).
+6. Do not use `/search` for list-building or enrichment. Those workflows use `/agent` (see [agent.md](agent.md)).
 7. Do not use `tokensNum` on `/search`; text sizing belongs under `contents.text.maxCharacters` when the task requires a cap.
 8. Treat `useAutoprompt`, `numSentences`, and `highlightsPerUrl` as deprecated; do not add them to new examples.
 9. Use `contents.maxAgeHours` instead of `livecrawl`.
-10. Never invent `category` values such as `github`, `documentation`, `qa`, or `pdf`.
-11. Do not add `startPublishedDate` / `endPublishedDate` for "recent" or "latest" alone; phrase that recency in the query. Use date filters when the task states a bounded window that must be enforced (for example "from the last seven days", "published in 2026").
+10. Do not add `startPublishedDate` / `endPublishedDate` for "recent" or "latest" alone; phrase that recency in the query. Use date filters when the task states a bounded window that must be enforced (for example "from the last seven days", "published in 2026").
+11. Search has no offset or cursor. For more than one request's results, run narrower requests (more specific queries, publication-date windows or `includeDomains` lists) and merge by `url`. Date windows drop pages with no publication date and domain lists drop every other site, so keep one request without those filters in the merge.
+12. When a task names one specific company, remember a bare name can match several companies. Resolve the name by searching it together with what the company does. Before attaching a result to the company, check that its highlights or text name the company, by legal or brand name, in a context that matches what the company does.

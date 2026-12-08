@@ -16,14 +16,13 @@ The most common failure mode is decorating the recommended request. The recommen
 | Wrong | Correct |
 | --- | --- |
 | `numResults` set as boilerplate on every request | Omit it unless a specific count is an intentional product decision |
-| `category` inferred from task nouns (news task → `news`, people task → `people`, papers → `publication`) | Omit `category`; only set it when the user explicitly requests category-constrained retrieval |
 | Source preferences or example sites converted into `includeDomains` / `excludeDomains` | Keep source preferences in query phrasing or `systemPrompt`; hard filters require the user to explicitly request and supply or approve the list |
 | `summary` added because the deliverable is a summary | Use `highlights` and synthesize downstream; `summary` requires an explicit user request for Exa-side per-result synthesis |
 | A bare search for a field that has to come out of the page ("the fine amount each article reports") or a metadata field the user requires on every result ("I need the author, nothing without one"), relying on result metadata to happen to have it | Declare the field in `outputSchema`, put keep/drop and verification rules in `systemPrompt`, keep `highlights` on |
 | Keep/drop rule written into `query` (`"latest Nvidia news, only articles with a named author"`) with no `systemPrompt` | `query: "latest news on Nvidia"`; the `only ...` clause is the `systemPrompt`. A follow-up that adds a rule edits `systemPrompt`, not `query` |
 | `outputSchema` for fields every result already carries ("10 articles with title and URL") | No schema; that is the recommended request with `numResults` |
 | `type: "deep"` because the request has an `outputSchema` | Stay on `auto` for a compact schema; `deep` is for a wide schema whose fields take more than one search to fill |
-| `category: "people"` or `category: "company"` for list-building, sourcing, or enrichment | Use the Agent API (`/agent`); those categories are only for retrieving raw people or company documents |
+| `/search` for list-building, sourcing, or enrichment | Use the Agent API (`/agent`) |
 | `highlights: {"maxCharacters": ...}` as a default | Use bare `highlights: true`; `maxCharacters` requires an explicit budget requirement |
 | `maxAgeHours` or date filters added without a stated freshness need | Omit freshness controls unless the task requires them |
 | `startPublishedDate` / `endPublishedDate` for "recent" or "latest" alone | Phrase that recency in the query; date filters are for task-stated bounded windows that must be enforced ("the last seven days", "in 2026") |
@@ -51,7 +50,6 @@ The most common failure mode is decorating the recommended request. The recommen
 | `highlightsPerUrl` for highlights | Remove it; it is deprecated |
 | Using `livecrawl` | Use `maxAgeHours` instead |
 | Stacking `text`, `highlights`, and `summary` on every search | Pick one. `summary` adds a per-result LLM call; combining `text` and `highlights` doubles billing for two views of the same page |
-| `category: "github"`, `"documentation"`, `"qa"`, `"pdf"` | Stick to the documented category set. |
 | `stream: true` on `/contents` | `/contents` does not support streaming |
 | camelCase top-level kwargs in core Python SDK methods (`numResults=`, `outputSchema=`) | Use `num_results=`, `output_schema=`; camelCase kwargs raise `TypeError` |
 | Nested dict keys like `maxCharacters` in Python | Both casings are accepted, but use `max_characters` for consistency with the SDK style |

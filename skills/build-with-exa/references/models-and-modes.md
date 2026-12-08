@@ -10,16 +10,7 @@ Stable selection guidance for Exa search types and compatibility-layer model rou
 
 ## Search Types
 
-Exa's primary search modes for new work:
-
-| Type | Use When | Tradeoff |
-| --- | --- | --- |
-| `auto` | You want the default; omit `type` entirely rather than sending it | Best general-purpose starting point |
-| `lite` | Low-latency, low-cost chat, voice, autocomplete, and agent loops | Cached retrieval with a reduced parameter set |
-| `deep-lite` | You want lightweight synthesis | More reasoning than default modes |
-| `deep` | You need deeper synthesized retrieval, or a wide `outputSchema` whose fields take more than one search to fill | Higher latency; runs several searches, so more schema fields come back filled |
-
-With `type: "lite"`, supported parameters are `query` (a single string), `objective`, `userIdentifier`, `metadata`, `category`, `numResults`, `contents.highlights`, `contents.text`, `contents.snapshotAsOf`, `userLocation`, `includeDomains`, `excludeDomains`, `startPublishedDate`, `endPublishedDate`, `moderation`, and `compliance`. Other documented search parameters are rejected, including `outputSchema`, `systemPrompt`, `stream`, and freshness options such as `contents.maxAgeHours`. Lite serves cached content without fetching pages at query time.
+The search types, what each is for, and the parameters `lite` accepts are listed in [search.md](search.md#search-types).
 
 ## How Output Controls Affect Behavior
 
