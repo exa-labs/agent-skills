@@ -11,7 +11,7 @@ For very large or continuously maintained lead lists with per-item verification,
 
 ## Prerequisites
 
-This skill requires the Exa MCP server with the Agent tool enabled. Use the `agent_tools` URL selection alias to enable `agent_run`.
+Use the `agent_tools` URL selection to enable `agent_run` and, when supported, `agent_run_status`.
 
 If the Agent tools are not available, tell the user:
 
@@ -22,15 +22,15 @@ Then stop.
 
 ## Tool Restriction
 
-Use `agent_run` and the host's available file-writing capability for CSV output. Do not use generic web search for the lead list itself.
+Use the Agent tools for research and the host’s file-writing capability for CSV output. Do not use generic web search for the lead list itself.
 
 ## Workflow
 
 ```
 1. Confirm the ICP with the user (one small Agent run if research is needed)
 2. Call `agent_run` with an outputSchema
-3. If the result is still running, call `agent_run` again with its `runId`
-4. Read `output.structured` from the `agent_run` result
+3. If the result is still running, check the existing run as described in Step 3
+4. Read `output.structured` from the completed result
 5. Write the CSV
 6. Optional: expand with follow-up runs (previousRunId + input.exclusion)
 ```
@@ -122,12 +122,10 @@ agent_run {
 }
 ```
 
-`agent_run` returns the completed result when possible. If it returns `status: "running"` with an `agent_run_...` ID, save the ID and continue with `agent_run` using only `runId`.
-
 ## Step 3: Wait and Read Output
 
-1. If the run is still running, call `agent_run` with its `runId` until `outputReady` is true or the run reaches a terminal status (`failed` or `cancelled`).
-2. Read the companies from `output.structured`, citations from `output.grounding`, and the run cost from `costDollars` in the `agent_run` result.
+1. If the run is still `running`, pass its `id` as `runId` to `agent_run_status`. On older servers, use `agent_run` with only `runId` if `agent_run_status` is not listed and the `agent_run` schema accepts `runId`. Do not start a replacement run.
+2. Stop checking once the run is `completed`, `failed`, or `cancelled`. If it completed, read the companies from `output.structured`, citations from `output.grounding`, and the run cost from `costDollars`.
 
 Do not paste the full raw output into the conversation — go straight to CSV.
 
@@ -159,7 +157,7 @@ For lists in the many hundreds, run a few runs sequentially this way rather than
 
 ## Handling Failures
 
-- If a run ends `failed`, read the error from the `agent_run` result, adjust the query or schema, and retry once with different wording
+- If a run ends `failed`, read the error from the final result, adjust the query or schema, and retry once with different wording
 - Aborting an in-progress `agent_run` call does not cancel the run
 - If results are consistently below the requested count, narrow the ICP into 2-3 sub-vertical runs instead of one broad run
 

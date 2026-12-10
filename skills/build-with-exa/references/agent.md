@@ -139,6 +139,11 @@ curl -N "https://api.exa.ai/agent/runs/agent_run_01j.../events" \
 
 Without SSE, `GET /agent/runs/{id}/events` returns paginated JSON. Use `cursor` for JSON pagination and `Last-Event-ID` for SSE replay.
 
+The SDKs read the same pages with `agent.runs.events.list`. Omit `cursor` for the first page, then pass the previous page's `next_cursor` in Python or `nextCursor` in TypeScript while `has_more` or `hasMore` is true.
+
+- Python: `exa.agent.runs.events.list(run_id, cursor=page.next_cursor, limit=100)`
+- TypeScript: `exa.agent.runs.events.list(runId, { cursor: page.nextCursor, limit: 100 })`
+
 ## Follow-up Runs
 
 Use `previousRunId` to ask follow-up questions over a completed prior run:

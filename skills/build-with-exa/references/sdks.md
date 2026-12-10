@@ -54,6 +54,7 @@ exa = Exa(api_key="YOUR_EXA_API_KEY")
 - `agent.runs.create(...)`
 - `agent.runs.get(...)`
 - `agent.runs.list(...)`
+- `agent.runs.events.list(run_id, ...)`
 - `agent.runs.poll_until_finished(...)`
 - `openai.web_search()`, `anthropic.web_search()`, `tools.web_search()` (LLM tool helpers that ask the model for `query` and `objective`)
 - `monitors.*`
@@ -113,6 +114,7 @@ const exa = new Exa();
 - `agent.runs.create(...)`
 - `agent.runs.get(...)`
 - `agent.runs.list(...)`
+- `agent.runs.events.list(runId, ...)`
 - `agent.runs.pollUntilFinished(...)`
 - `openai.webSearch()`, `anthropic.webSearch()`, `tools.webSearch()` (LLM tool helpers that ask the model for `query` and `objective`)
 - `monitors.*`

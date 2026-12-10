@@ -91,7 +91,7 @@ result = exa.search(
 )
 ```
 
-Exa discovers candidate URLs with its current retrieval signals, then keeps only pages with a stored version at or before `snapshotAsOf` and serves that version. The cutoff bounds the content, not the ranking: treat the results as evidence bounded by the datetime, not as a reconstruction of what a search would have ranked then.
+Search returns only pages with a stored version at or before `snapshotAsOf` and serves the newest eligible version.
 
 ## How Snapshots Work
 
@@ -126,6 +126,5 @@ Neither `maxAgeHours: 0` (force a live crawl) nor a published-date filter return
 
 1. Do not answer "snapshot" with a plain `/contents` request or with `maxAgeHours`; only `snapshotAsOf` returns a stored past version.
 2. On `/contents` the field is top level; on `/search` it is nested inside `contents`.
-3. Do not combine `snapshotAsOf` with `maxAgeHours`, `livecrawl`, `livecrawlTimeout`, or `subpages`; the request is rejected with `INVALID_REQUEST`. On `/search`, use `auto` or `lite`. `deep-lite` requires account access. Exa Snapshot supports all Search categories through the `category` parameter. `deep` and `deep-reasoning` are not supported.
-4. Search results under `snapshotAsOf` are content-bounded, not ranking-bounded; say so when the task is "what would a search have returned then".
-5. Expect omissions: pages without a stored version before the cutoff are dropped (`CONTENT_NOT_CACHED` on `/contents`), so check `statuses` and result counts.
+3. Do not combine `snapshotAsOf` with `maxAgeHours`, `livecrawl`, `livecrawlTimeout`, or `subpages`; the request is rejected with `INVALID_REQUEST`. On `/search`, use `auto` or `lite`. `deep-lite` requires account access. `deep` and `deep-reasoning` are not supported.
+4. Expect omissions: pages without a stored version before the cutoff are dropped (`CONTENT_NOT_CACHED` on `/contents`), so check `statuses` and result counts.
