@@ -79,9 +79,36 @@ result = exa.get_contents(
 | --- | --- | --- |
 | `text` | Full extraction | Supports `maxCharacters`, `includeHtmlTags`, `verbosity`, `includeSections`, `excludeSections`; object options require an explicit task requirement |
 | `highlights` | Token-efficient excerpts | Good default for all tasks unless otherwise specified; use bare `true` |
-| `summary` | Per-page compression | Each page adds its own synthesis step; only when the user explicitly requests Exa-side summaries |
+| `summary` | Per-page summary or structured extraction | Only when the user asks Exa to summarize or extract fields from each page |
 
 Pick exactly one of `text`, `highlights`, or `summary`. Stacking them is unnecessary. `summary` adds a per-page LLM call, and combining `text` with `highlights` increases billing for two views of the same page.
+
+### Structured fields from known URLs
+
+On ZDR plans or HIPAA requests, `summary` is unavailable. Fetch `text` and extract fields in your own compliant environment.
+
+For [HIPAA mode](https://exa.ai/docs/admin/security/hipaa), confirm your team has access. Set `"compliance": "hipaa"` at the top level of each `/contents` request and use only cached pages. Omit freshness settings or set `"maxAgeHours": -1`. In Python, use `exa.get_contents(urls, text=True, extra_body={"compliance": "hipaa"})`. The SDK does not accept `compliance` as a keyword argument.
+
+When summaries are available, use `summary.schema` at the top level of `/contents`. Set `summary.query` to focus the excerpts on the fields you need. Give each `type` a single name. For example, use `anyOf` for a product price that can be missing:
+
+```json
+{
+  "urls": ["https://example.org/product"],
+  "summary": {
+    "query": "What price does this page show for the product?",
+    "schema": {
+      "type": "object",
+      "properties": { "price": { "anyOf": [{ "type": "number" }, { "type": "null" }] } },
+      "required": ["price"],
+      "additionalProperties": false
+    }
+  }
+}
+```
+
+Check each URL's status. Parse only nonempty `result.summary` strings with `json.loads` in Python or `JSON.parse` in TypeScript. If the summary is missing, empty or invalid JSON, record an extraction failure for that URL and continue. A valid `{"price": null}` means the price is unknown.
+
+If the user wants to discover other product pages instead, use `/search` with `outputSchema`.
 
 ## Freshness Controls
 

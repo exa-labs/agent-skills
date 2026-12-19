@@ -50,7 +50,7 @@ Everything beyond `query` requires an explicit task justification.
 | `text` | boolean | Include full text in cited source objects; adds payload size, so only when the task needs source text |
 | `outputSchema` | object | JSON Schema for structured answers |
 | `systemPrompt` | string | Guide answer behavior |
-| `userLocation` | string | Two-letter ISO country code |
+| `userLocation` | string or object | Use a two-letter ISO 3166-1 country code (e.g. `"US"`) or an object with `country`, a `latitude` and `longitude` pair in decimal degrees, or both. Coordinates help with queries like "coffee near me" that depend on the user's location without naming a place. Include `country` to localize results by country. |
 
 ## When To Prefer `/answer`
 

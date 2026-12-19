@@ -68,7 +68,7 @@ Every parameter below changes behavior away from the server defaults. Add one on
 | `includeDomains` | string[] | The user explicitly requests a hard allowlist and supplies or approves its contents. Supports paths and wildcards such as `openai.com/blog` or `*.substack.com`. |
 | `excludeDomains` | string[] | The user explicitly requests a hard blocklist and supplies or approves its contents. Do not convert source preferences or examples into filters; use query phrasing or `systemPrompt`. |
 | `startPublishedDate` / `endPublishedDate` | string (ISO 8601) | The task states a bounded window that must be enforced ("the last seven days", "in 2026"). Hard filters drop undated and misdated pages; "recent" or "latest" alone belongs in the query, not here. |
-| `userLocation` | string | The task is location-sensitive. Two-letter ISO country code. |
+| `userLocation` | string or object | The task is location-sensitive. Use a two-letter ISO 3166-1 country code (e.g. `"US"`) or an object with `country`, a `latitude` and `longitude` pair in decimal degrees, or both. Coordinates help with queries like "coffee near me" that depend on the user's location without naming a place. Include `country` to localize results by country. |
 | `objective` | string | The search is one step of a larger task. The broader goal the search serves: which documents should rank first or be excluded for it, and what to pull from them. Up to 4096 characters. When a model picks the query, let it fill this in too (see the tool-calling pattern in [prompting-and-patterns.md](prompting-and-patterns.md)). |
 | `systemPrompt` | string | The task uses synthesized output and needs behavior, emphasis, or source-preference guidance. |
 | `outputSchema` | object | The task requires structured output in `output.content`. |
@@ -115,10 +115,10 @@ On the search endpoint, all content-extraction controls live inside `contents`. 
 | `contents.maxAgeHours` | integer | The task states a content-freshness requirement. Caps cached page content age before live crawl. `0` forces live crawl, `-1` is cache only. |
 | `contents.snapshotAsOf` | string (ISO 8601 date-time) | The task needs page content as it was at a past datetime (Exa Snapshot). Search returns only pages with a stored version at or before the cutoff and serves the newest eligible version. Not with `maxAgeHours`. See `references/snapshot.md`. |
 | `contents.livecrawlTimeout` | integer | Live crawling is in use and slow pages must not block the request. Milliseconds. |
-| `contents.subpages` | integer | The task requires crawling linked subpages per result. |
-| `contents.subpageTarget` | string or string[] | `subpages` is in use and needs focusing. |
 | `contents.extras.links` | integer | The task requires extracted links. |
 | `contents.extras.imageLinks` | integer | The task requires extracted image URLs. |
+
+To crawl linked pages, send the selected result URLs to [`/contents`](contents.md) with top-level `subpages` and, optionally, `subpageTarget`. Both fields are deprecated on `/search`. Split URLs into batches so `urls.length * subpages <= 100` per request. For example, with 8 subpages per URL, send at most 12 URLs at a time.
 
 ### Text vs Highlights vs Summary
 
