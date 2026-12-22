@@ -12,34 +12,33 @@ Historical page versions via `snapshotAsOf` on `POST /contents` and `POST /searc
 ## Contents
 
 - Overview
-- Contents at a datetime
-- Search at a datetime
+- Contents as of a date
+- Search as of a date
 - How snapshots work
 - Snapshot vs freshness
-- Limits
 - Critical pitfalls
 
 ## Overview
 
-Exa Snapshot keeps stored versions of the pages Exa has crawled. Sending `snapshotAsOf` (an ISO 8601 date-time) pins a request to that instant: Exa returns the newest stored version of each page at or before it and never fetches the live page.
+Exa Snapshot keeps stored versions of the pages Exa has crawled. Sending `snapshotAsOf` as an ISO 8601 date (`YYYY-MM-DD`) pins a request to that date. Exa returns the newest version of each page stored by then and never fetches the live page.
 
 Use Snapshot when the task needs page content as it was, not as it is:
 
 - backtesting agents against what the web said at the time
-- reproducible evals whose inputs must not drift between runs
+- evals pinned to a fixed date
 - comparing earlier versions of docs, pricing pages, policies, or filings
 
 "Snapshot" in Exa's product vocabulary always means this historical retrieval. A plain `/contents` call returns the current page; it is not a snapshot.
 
-## Contents at a Datetime
+## Contents as of a Date
 
 `snapshotAsOf` is a top-level field on `/contents`, next to `urls` and the content fields.
 
 ```json
 POST https://api.exa.ai/contents
 {
-  "urls": ["https://en.wikipedia.org/wiki/2026"],
-  "snapshotAsOf": "2026-06-01T00:00:00Z",
+  "urls": ["https://www.python.org/downloads/source/"],
+  "snapshotAsOf": "2026-06-01",
   "text": true
 }
 ```
@@ -49,8 +48,8 @@ from exa_py import Exa
 
 exa = Exa(api_key="YOUR_EXA_API_KEY")
 result = exa.get_contents(
-    ["https://en.wikipedia.org/wiki/2026"],
-    snapshot_as_of="2026-06-01T00:00:00Z",
+    ["https://www.python.org/downloads/source/"],
+    snapshot_as_of="2026-06-01",
     text=True,
 )
 ```
@@ -59,15 +58,15 @@ result = exa.get_contents(
 import Exa from "exa-js";
 
 const exa = new Exa();
-const result = await exa.getContents(["https://en.wikipedia.org/wiki/2026"], {
-  snapshotAsOf: "2026-06-01T00:00:00Z",
+const result = await exa.getContents(["https://www.python.org/downloads/source/"], {
+  snapshotAsOf: "2026-06-01",
   text: true,
 });
 ```
 
-URLs with no stored version at or before the cutoff are omitted from `results` and reported in `statuses` with `"status": "error"` and `"tag": "CONTENT_NOT_CACHED"`. Served versions carry `"source": "cached"`.
+URLs with no version stored by the cutoff are omitted from `results` and reported in `statuses` with `"status": "error"` and `"tag": "CONTENT_NOT_CACHED"`. Served versions carry `"source": "cached"`.
 
-## Search at a Datetime
+## Search as of a Date
 
 On `/search`, `snapshotAsOf` goes inside `contents`, like every other content option.
 
@@ -77,7 +76,7 @@ POST https://api.exa.ai/search
   "query": "latest stable Python release notes",
   "numResults": 3,
   "contents": {
-    "snapshotAsOf": "2026-07-01T00:00:00Z",
+    "snapshotAsOf": "2026-07-01",
     "highlights": true
   }
 }
@@ -87,23 +86,23 @@ POST https://api.exa.ai/search
 result = exa.search(
     "latest stable Python release notes",
     num_results=3,
-    contents={"snapshot_as_of": "2026-07-01T00:00:00Z", "highlights": True},
+    contents={"snapshot_as_of": "2026-07-01", "highlights": True},
 )
 ```
 
-Search returns only pages with a stored version at or before `snapshotAsOf` and serves the newest eligible version.
+Search returns only pages with a version stored by the `snapshotAsOf` date and serves the newest eligible version.
 
 ## How Snapshots Work
 
 | Field | Where | Meaning |
 | --- | --- | --- |
-| `snapshotAsOf` | `/contents` top level; `/search` inside `contents` | ISO 8601 date-time cutoff. Exa returns the newest stored version at or before this instant. |
+| `snapshotAsOf` | `/contents` top level; `/search` inside `contents` | ISO 8601 date (`YYYY-MM-DD`), read as the start of that day in UTC. Exa returns the newest version stored by then. |
 
 For both endpoints:
 
 - Returned page content comes from that stored version.
 - Title, author, publication date, text, highlights, and summaries are generated only from that version.
-- Pages without an eligible version in the retention window are omitted.
+- Pages without an eligible version stored by the cutoff are omitted.
 
 ## Snapshot vs Freshness
 
@@ -111,20 +110,16 @@ For both endpoints:
 
 | Need | Field |
 | --- | --- |
-| The page as it was at a past instant | `snapshotAsOf` |
+| The page as it was on a past date | `snapshotAsOf` |
 | The page as it is now, at most N hours old | `maxAgeHours` (see `references/contents.md`) |
 | Results published within a date range | `startPublishedDate` / `endPublishedDate` (see `references/search.md`) |
 
 Neither `maxAgeHours: 0` (force a live crawl) nor a published-date filter returns an earlier version of a page.
 
-## Limits
-
-- Pay as you go can query a rolling 5-month window. Please reach out to our team for access to our entire historical coverage.
-- Available on pay as you go at 10 QPS. After 100 Snapshot requests, contact sales (`https://exa.ai/contact/sales`) to continue.
-
 ## Critical Pitfalls
 
 1. Do not answer "snapshot" with a plain `/contents` request or with `maxAgeHours`; only `snapshotAsOf` returns a stored past version.
 2. On `/contents` the field is top level; on `/search` it is nested inside `contents`.
-3. Do not combine `snapshotAsOf` with `maxAgeHours`, `livecrawl`, `livecrawlTimeout`, or `subpages`; the request is rejected with `INVALID_REQUEST`. On `/search`, use `auto` or `lite`. `deep-lite` requires account access. `deep` and `deep-reasoning` are not supported.
+3. Do not combine `snapshotAsOf` with `maxAgeHours`, `livecrawl`, `livecrawlTimeout`, or `subpages`; the request is rejected with `INVALID_REQUEST`. On `/search`, use `auto` (the default type) or `lite` with `snapshotAsOf`. `deep` and `deep-reasoning` are not supported.
 4. Expect omissions: pages without a stored version before the cutoff are dropped (`CONTENT_NOT_CACHED` on `/contents`), so check `statuses` and result counts.
+5. Do not rely on resending the same URLs and `snapshotAsOf` for identical inputs. Results, their order and highlights can change between requests, so save the original response.
