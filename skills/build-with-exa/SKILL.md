@@ -57,8 +57,8 @@ The recommended Exa search request is the query plus token-efficient content ext
 - `type` defaults to `auto`; stating `type: "auto"` explicitly is fine, but do not send another mode unless the task requires it (for example a latency-critical UX or deep synthesis).
 - `numResults` defaults to 10; omit `numResults` unless the task requires a different number of results. Set it only as an intentional product decision, not as boilerplate.
 - `includeDomains` and `excludeDomains` should be set only when the user explicitly requests a hard allowlist or blocklist and supplies or approves its contents. Express source preferences through query phrasing or `systemPrompt` instead.
-- `maxAgeHours` should be set only when extracted page content must be current. It caps cache age before a live crawl; it is not a publication-recency filter.
-- For "recent stories" tasks, put the recency in the query ("latest", "recent"). `startPublishedDate` / `endPublishedDate` are hard filters that drop undated and misdated pages; add them only when the task states a bounded window that must be enforced ("from the last seven days", "published in 2026"). Do not reach for `maxAgeHours`.
+- `maxAgeHours` should be set only when extracted page content must be current. It caps cache age before a live crawl. If the live crawl fails, Exa can return an older cached copy. Use `0` when you need live content. When a page must be verified live, fetch it with `/contents` and `maxAgeHours: 0` and keep only pages where `statuses[].source` is `"crawled"`, because `/search` does not report whether a copy came from cache. `maxAgeHours` is not a publication-recency filter.
+- For "recent stories" tasks, put the time period in the query ("latest", "recent", "from the last seven days"). Add `startPublishedDate` / `endPublishedDate` only when the task needs a hard cutoff. Do not reach for `maxAgeHours`.
 - `highlights` should be set to `true` by default for all tasks unless otherwise specified. Do not add `maxCharacters` or other highlight options without an explicit budget requirement in the task.
 - `objective` belongs on every search that is one step of a larger task, such as a search an LLM agent calls as a tool, a query a model writes, or one step of a multi-step pipeline. Set it to the goal that search serves. Say which documents should rank first, which to exclude, and which facts or figures to pull. When an LLM calls search as a tool, the model writes `objective` alongside `query`. See Search as an LLM Tool.
 
@@ -205,6 +205,16 @@ Call web_search before answering unless you're certain the answer can't have cha
 
 Keep the rest of the system prompt as it is. If the agent has no system prompt, this sentence can be the whole system prompt.
 
+### Consumer assistants
+
+An assistant that answers shopping, local, jobs, events, travel or news questions also needs a fetch tool, and its defaults differ from a research agent's. Follow https://exa.ai/docs/integrations/tool-calling/assistant-tools. In short:
+
+- Search with `type: "auto"` and `highlights: true`. Use `lite` for a page the model can name. Do not default to a deep type.
+- Send `userLocation` with the user's country, plus coordinates for questions about places near them. Send a hash of your end user's ID as `userIdentifier`.
+- Set `includeDomains` only for a site the user named. A company's jobs, menus and prices often live on other sites.
+- Fetch with capped `text`. Use `maxAgeHours: 0` when the answer depends on a value that changes, and omit it for pages that rarely change.
+- Give the model each failed URL's `statuses` tag. A fetch tool that formats only `results` hides failures. `CRAWL_NOT_FOUND` means Exa could not retrieve the page at that URL, so search for another URL or source instead of retrying. A timeout may succeed on one retry. `SOURCE_NOT_AVAILABLE` means the site blocked or restricted access, or the fetch was stopped, so retrying will not help.
+
 ## Critical Pitfalls
 
 - Do not give an LLM a search tool that takes only `query`. Use the SDK tool helpers, or add `objective` as a required parameter with the recommended description and pass it to `search` unchanged.
@@ -217,7 +227,7 @@ Keep the rest of the system prompt as it is. If the agent has no system prompt, 
 - Pick one of `highlights`, `text`, or `summary`. Do not stack them. Use `summary` only when the user asks Exa to summarize or extract structured fields from each page.
 - Almost all tasks should use bare `highlights: true`. `numSentences` and `highlightsPerUrl` are deprecated, and `maxCharacters` needs an explicit budget requirement.
 - List-building and enrichment workflows belong on the Agent API (`/agent`), not on `/search`.
-- `maxAgeHours` controls crawl/cache freshness (how old extracted page content may be before a live crawl), not publication recency. Do not use it as a "recent results" control; recency belongs in query phrasing. `startPublishedDate` / `endPublishedDate` are for task-stated bounded windows ("the last seven days", "in 2026") that must be enforced, not for "recent" or "latest" alone.
+- `maxAgeHours` controls crawl/cache freshness (how old extracted page content may be before a live crawl), not publication recency. Do not use it as a "recent results" control. Put the time period in the query ("latest", "recent", "from the last seven days"). Add `startPublishedDate` / `endPublishedDate` only when the task needs a hard cutoff.
 - OpenAI-compatible endpoints are for compatibility-first use cases. Prefer native Exa endpoints for new integrations when you want clearer request semantics.
 - Do not treat `/agent` as a drop-in replacement for `/search`. It is higher-latency and async, so use the dedicated Agent reference when that workflow shape is the real fit. Prefer it over Websets for new collection-building work.
 - Agent requests should always set `effort` explicitly, wait for a terminal status via polling or SSE and check how the run ended before reading `output`, and expose `output.grounding` when relevant in a product.

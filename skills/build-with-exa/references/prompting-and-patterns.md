@@ -75,7 +75,7 @@ Do not stack `text`, `highlights`, and `summary`. `summary` adds a per-result LL
 
 Use `maxAgeHours` to control how old cached page content may be before Exa livecrawls the page.
 
-It is not a publication-date filter. For publication recency, phrase the time window in the query. Reserve `startPublishedDate` / `endPublishedDate` for a bounded window the task states and must enforce ("the last seven days", "in 2026"); as hard filters they drop undated and misdated pages, so "recent" or "latest" alone does not justify them.
+It is not a publication-date filter. For publication recency, put the time period in the query. Add `startPublishedDate` / `endPublishedDate` only for a hard cutoff the task must enforce.
 
 - omit it for the default balanced behavior
 - set a small value when the extracted page content must be near-current

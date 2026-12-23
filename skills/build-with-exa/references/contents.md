@@ -116,12 +116,12 @@ Use `maxAgeHours` for crawl freshness. It caps how old cached page content may b
 
 | Value | Behavior |
 | --- | --- |
-| omitted | Default behavior; cached content first, crawl fallback when needed |
-| positive integer | Accept cache up to that age, then live crawl |
-| `0` | Always live crawl |
+| omitted | A cached copy of any age when one exists, live crawl only when there is none |
+| positive integer | Cache up to that age, else live crawl. If the live crawl fails, Exa can return an older cached copy |
+| `0` | Live crawl, reusing a copy fetched in the last 60 seconds |
 | `-1` | Cache only |
 
-Set `livecrawlTimeout` whenever live crawling matters so slow pages do not block the whole request longer than expected.
+Set `livecrawlTimeout` whenever live crawling matters so slow pages do not block the whole request longer than expected. Exa reads pages on some domains from its cache only, whatever `maxAgeHours` says, so treat only pages with `statuses[].source` set to `"crawled"` as live.
 
 Do not send `livecrawl` and `maxAgeHours` together; prefer `maxAgeHours` in requests.
 
@@ -148,7 +148,7 @@ The contents endpoint can return HTTP 200 even when some requested URLs fail. Al
 }
 ```
 
-Common status/error tags include crawl timeout, unsupported URL, source unavailable, and not found conditions. Treat `statuses` as part of normal control flow, not as a rare exception path.
+Common status/error tags include crawl timeout, unsupported URL, source unavailable, and not found conditions. Treat `statuses` as part of normal control flow, not as a rare exception path. When a model reads the result, tell it what each failure means. `CRAWL_NOT_FOUND` means Exa could not retrieve the page at that URL, so search for another URL or source instead of retrying. `CRAWL_TIMEOUT` and `CRAWL_LIVECRAWL_TIMEOUT` mean fetching timed out, and one retry may work. `SOURCE_NOT_AVAILABLE` means the site blocked or restricted access, or the fetch was stopped, so retrying will not help. The full table is at https://exa.ai/docs/integrations/tool-calling/assistant-tools#failed-pages.
 
 ## Critical Pitfalls
 
