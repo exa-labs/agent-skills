@@ -53,7 +53,6 @@ curl -sS -X POST "https://api.exa.ai/search" \
     "type": "auto",
     "numResults": 10,
     "includeDomains": ["reuters.com", "bbc.com"],
-    "startPublishedDate": "2025-01-01",
     "contents": {
       "text": {
         "maxCharacters": 2000
@@ -98,7 +97,7 @@ Use this endpoint when the agent needs search results. If the agent already has 
 | `numResults` | integer | No | `10` | Number of results to return. Use small values for agent loops; maximum is 100. |
 | `includeDomains` | string[] | No | - | Only return results from these domains, paths, or wildcard patterns. Max 1200. |
 | `excludeDomains` | string[] | No | - | Exclude these domains, paths, or wildcard patterns. Max 1200. |
-| `startPublishedDate` | string | No | - | ISO 8601 lower bound for result publication date. |
+| `startPublishedDate` | string | No | - | ISO 8601 lower bound for result publication date. For recency, put the time period in the query. |
 | `endPublishedDate` | string | No | - | ISO 8601 upper bound for result publication date. |
 | `userLocation` | string | No | - | Two-letter ISO country code such as `US` or `GB`. |
 | `moderation` | boolean | No | `false` | Filter unsafe content from results. |
@@ -117,7 +116,7 @@ On `/search`, `text`, `highlights`, and `summary` must be nested under `contents
 | `contents.text` | boolean or object | No | - | Return full page text as markdown. Object form supports `maxCharacters`, `includeHtmlTags`, `verbosity`, `includeSections`, and `excludeSections`. |
 | `contents.highlights` | boolean or object | No | - | Return query-relevant excerpts. Prefer `true` for agent workflows unless a fixed character budget is required. |
 | `contents.summary` | boolean or object | No | - | Return per-result LLM summaries. Use sparingly because each result adds synthesis work. |
-| `contents.maxAgeHours` | integer | No | - | Freshness control. `0` always live crawls; `-1` uses cache only; omit for default cache-first behavior with crawl fallback. |
+| `contents.maxAgeHours` | integer | No | - | Freshness control. Omit to use cached content of any age only. `0` fetches live. A positive value uses cached content newer than that many hours, otherwise fetches live. If the fetch fails, Exa can return an older cached copy. `-1` uses cache only. |
 | `contents.livecrawlTimeout` | integer | No | `10000` | Timeout for live crawling in milliseconds. Use `10000` to `15000` for most freshness-sensitive calls. |
 | `contents.subpages` | integer | No | `0` | Number of linked subpages to crawl per result. |
 | `contents.subpageTarget` | string or string[] | No | - | Terms used to prioritize which subpages matter, such as `["api", "pricing"]`. |
@@ -130,7 +129,7 @@ On `/search`, `text`, `highlights`, and `summary` must be nested under `contents
 | --- | --- | --- | --- |
 | `maxCharacters` | integer | - | Character limit for returned text. Use this instead of `tokensNum`. |
 | `includeHtmlTags` | boolean | `false` | Preserve HTML tags in output. |
-| `verbosity` | string | `compact` | `compact`, `standard`, or `full`. Pair fresh section-aware extraction with `contents.maxAgeHours: 0`. |
+| `verbosity` | string | `compact` | `compact`, `standard`, or `full`. Applies to pages with section structure, whether cached or fetched live. It does not need `contents.maxAgeHours: 0`. |
 | `includeSections` | string[] | - | Only include selected sections: `header`, `navigation`, `banner`, `body`, `sidebar`, `footer`, `metadata`. |
 | `excludeSections` | string[] | - | Exclude selected sections from the same section list. |
 

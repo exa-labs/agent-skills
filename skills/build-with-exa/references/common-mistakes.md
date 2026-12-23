@@ -25,7 +25,7 @@ The most common failure mode is decorating the recommended request. The recommen
 | `/search` for list-building, sourcing, or enrichment | Use the Agent API (`/agent`) |
 | `highlights: {"maxCharacters": ...}` as a default | Use bare `highlights: true`; `maxCharacters` requires an explicit budget requirement |
 | `maxAgeHours` or date filters added without a stated freshness need | Omit freshness controls unless the task requires them |
-| `startPublishedDate` / `endPublishedDate` for "recent" or "latest" alone | Phrase that recency in the query; date filters are for task-stated bounded windows that must be enforced ("the last seven days", "in 2026") |
+| `startPublishedDate` / `endPublishedDate` for "recent" or "latest" | Put the time period in the query. Keep date filters for hard cutoffs. |
 | New collection-building on `/websets/v0` | Use the Agent API (`/agent`); see [migrate-websets-to-agent.md](migrate-websets-to-agent.md) |
 
 ## Agent Search Tools

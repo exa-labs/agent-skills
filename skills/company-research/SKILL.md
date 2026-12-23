@@ -92,9 +92,8 @@ web_search_advanced_exa {
 News check:
 ```
 web_search_advanced_exa {
-  "query": "Anthropic AI safety news coverage",
-  "numResults": 15,
-  "startPublishedDate": "2025-01-01"
+  "query": "recent Anthropic AI safety news coverage",
+  "numResults": 15
 }
 ```
 

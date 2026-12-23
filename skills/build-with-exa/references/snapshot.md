@@ -116,6 +116,8 @@ For both endpoints:
 
 Neither `maxAgeHours: 0` (force a live crawl) nor a published-date filter returns an earlier version of a page.
 
+On `/search`, `snapshotAsOf` makes the request ignore `startPublishedDate` and `endPublishedDate` and adds an `IGNORED_FIELD` warning to the response.
+
 ## Critical Pitfalls
 
 1. Do not answer "snapshot" with a plain `/contents` request or with `maxAgeHours`; only `snapshotAsOf` returns a stored past version.
