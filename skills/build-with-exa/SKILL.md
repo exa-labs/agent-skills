@@ -42,6 +42,8 @@ export EXA_API_KEY="your_api_key_here"
 
 Exa accepts either the `x-api-key` header or `Authorization: Bearer <key>`.
 
+An agent with a funded wallet and no key can pay for each `/search` or `/contents` request with x402 or MPP. See `references/pay-per-request.md`.
+
 The recommended Exa search request is the query plus token-efficient content extraction, and nothing else. Content extraction is a recommendation, not a server default: omit `contents` and results carry only metadata (title, URL, dates), no page content.
 
 ```json
@@ -247,6 +249,7 @@ An assistant that answers shopping, local, jobs, events, travel or news question
 | [references/migrate-websets-to-agent.md](references/migrate-websets-to-agent.md) | Migrate Websets to the Agent API: call-site classification, request mapping, delivery rewrite, verification |
 | [references/sdks.md](references/sdks.md) | Python and TypeScript SDK naming, methods, and shape differences |
 | [references/http-requests.md](references/http-requests.md) | Minimal raw HTTP examples across major Exa surfaces |
+| [references/pay-per-request.md](references/pay-per-request.md) | Paying per request without an API key: x402, MPP, spending limits |
 | [references/models-and-modes.md](references/models-and-modes.md) | Search type selection, answer/research model routing, latency tradeoffs |
 | [references/prompting-and-patterns.md](references/prompting-and-patterns.md) | Durable query, prompting, freshness, and output-schema patterns |
 | [references/common-mistakes.md](references/common-mistakes.md) | Over-specification and parameter-shape corrections |
